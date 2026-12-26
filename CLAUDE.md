@@ -24,6 +24,7 @@ Personal finance + investing advisor agent (Origin-style). Two instances from on
 - No network or disk side effects at import time.
 - Tests: pytest, no live network (fake/replay external APIs). `uv run pytest && uv run ruff check .` must pass before commit.
 - The agent's tools are read-only. Never pass Plaid tokens or account numbers to any LLM.
+- This repo is public. Never commit real transactions, merchants from Tarun's accounts, balances or bank details, not in tests, comments or commit messages. Invent them, and check the diff before every push.
 - Never read, print or log secrets. Never commit `.env`, `*.db`, runtime `data/`.
 - Commits: Conventional Commits, no `Co-Authored-By` line. Never force-push.
 - Verify library APIs against installed versions or docs before using them.
