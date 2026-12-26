@@ -1,6 +1,8 @@
 # Vārtā v2 — Status
 
-Last updated: 2026-10-13 (after Heroku demo + Mac owner plan). Branch `claude/varta-v2-ec24da` (worktree `.claude/worktrees/varta-v2-ec24da`), not pushed, not merged.
+Last updated: 2026-12-22 (pivot to location-aware card rewards). v2 lives on `claude/varta-v2-ec24da`: pushed except its last commit `956ea65`, not merged. New work is on `feat/geo-card-rewards`, branched from `956ea65`.
+
+**Pivot (2026-12-22):** Claude now has Plaid-linked personal finance built in, so v2's spending/bills/advisor features no longer stand out. New direction: tell the user which card to use, and which membership to show, when they arrive at a store. Research: `research/2026-12-22-geo-card-apps.md`. Design: `specs/2026-12-22-geo-card-app-design.md` (draft 3, not approved), which links to the clickable screens. No product code written yet. Decided 2026-12-22: arrival alerts are in version one, with a chosen search distance, starting only once the phone is a chosen distance from home; no manual entry of offers. Next: approve the draft, then the 10-stop alert test, which needs no bank offers. The offers route is still open.
 
 Read this first when resuming. Design: `specs/2026-10-11-varta-v2-design.md`. Plans: `plans/`. Per-task rulings and deferred minors: `ledgers/` (sub-projects 3–6; sub-projects 1–2 are summarized below).
 
@@ -14,9 +16,9 @@ Read this first when resuming. Design: `specs/2026-10-11-varta-v2-design.md`. Pl
 | 4 | News + sentiment — Alpaca/Finnhub/RSS/GDELT/EDGAR/Polymarket, dedupe/tagging, TypeSafe Jev scoring (+heuristic fallback, circuit breaker), news/sentiment/crowd-odds/holdings API, live News/Investments | `plans/2026-10-12-news.md` | Done, reviewed; live sources verified |
 | 5 | Advisor agent + evals — read-only toolbox (12 tools), hand-written tool loop, SSE chat, conversations, rule-based alerts, daily briefing, live Advisor + Home cards, 25-task eval harness | `plans/2026-10-12-agent.md` | Done, reviewed; live evals run; chat + home smoke-tested with Haiku |
 | 6 | Deploy (code) — per-visitor conversations (demo), chat + admin rate limits, local-tz today, JSON logs, scheduled worker (sync/news/alerts/briefing/backup/demo reset), Docker images, Compose demo/owner profiles on separate networks, Caddy (public demo, Tailscale-only owner), CI image builds, runbook `deploy/README.md` | `plans/2026-10-12-deploy.md` | Code done, reviewed; **not provisioned yet** (superseded for hosting by row 7; the VPS path stays as an alternative) |
-| 7 | Hosting — demo on Heroku (GitHub Student credit, `deploy/heroku.md`), owner on the Mac via `scripts/owner.sh` + `tailscale serve` (`deploy/owner-mac.md`) | `plans/2026-10-13-heroku-mac.md` | Code done, reviewed; **not provisioned** |
+| 7 | Hosting — demo on Heroku (GitHub Student credit, `deploy/heroku.md`), owner on the Mac via `scripts/owner.sh` + `tailscale serve` (`deploy/owner-mac.md`) | `plans/2026-10-13-heroku-mac.md` | Done, reviewed; live since 2026-10-14 (see Live and Next 0) |
 
-Tests: 290 Python (`uv run pytest -q`), 55 web (`cd web && pnpm test`); ruff, tsc, `next build` clean.
+Tests (2026-12-22, at `956ea65`): 384 Python (`uv run pytest -q`), 80 web (`cd web && pnpm test`); ruff and tsc clean.
 
 ## Live
 
