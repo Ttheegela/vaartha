@@ -152,15 +152,15 @@ def test_null_categories_still_detected():
 
 
 def test_one_off_restaurant_a_year_apart_not_subscription():
-    # Real case: two unrelated meals at Samudhra 368 days apart looked "annual".
-    rows = [("a1", d, a, "Samudhra", "FOOD_AND_DRINK", "FOOD_AND_DRINK_RESTAURANT")
-            for d, a in ((date(2025, 5, 7), 59.71), (date(2026, 5, 10), 139.58))]
+    # Two unrelated meals about a year apart must not look "annual".
+    rows = [("a1", d, a, "Example Bistro", "FOOD_AND_DRINK", "FOOD_AND_DRINK_RESTAURANT")
+            for d, a in ((date(2025, 3, 4), 40.0), (date(2026, 3, 8), 95.0))]
     assert detect_recurring(_df(rows), TODAY).height == 0
 
 
 def test_annual_subscription_needs_near_identical_price():
-    rows = _monthly("Bookshop", [date(2025, 9, 16), date(2026, 9, 17)], 20.88)
-    rows[-1] = ("a1", date(2026, 9, 17), 17.26, "Bookshop", "ENTERTAINMENT", "ENTERTAINMENT_X")
+    rows = _monthly("Example Books", [date(2025, 6, 10), date(2026, 6, 12)], 18.0)
+    rows[-1] = ("a1", date(2026, 6, 12), 15.0, "Example Books", "ENTERTAINMENT", "ENTERTAINMENT_X")
     assert detect_recurring(_df(rows), TODAY).height == 0
 
 
@@ -172,15 +172,61 @@ def test_monthly_varying_amounts_not_subscription():
 
 
 def test_intro_price_then_stable_still_subscription():
-    days = [date(2025, m, 7) for m in (9, 10, 11, 12)]
-    rows = [("a1", d, a, "Six Flags", "ENTERTAINMENT", "ENTERTAINMENT_X")
-            for d, a in zip(days, (39.43, 7.45, 7.45, 7.45), strict=True)]
-    s = _one(detect_recurring(_df(rows), date(2025, 12, 20)), "Six Flags")
+    days = [date(2026, m, 9) for m in (5, 6, 7, 8)]
+    rows = [("a1", d, a, "Example Park", "ENTERTAINMENT", "ENTERTAINMENT_X")
+            for d, a in zip(days, (25.0, 6.0, 6.0, 6.0), strict=True)]
+    s = _one(detect_recurring(_df(rows), date(2026, 8, 20)), "Example Park")
     assert s["frequency"] == "MONTHLY"
 
 
 def test_bill_amounts_may_vary():
-    days = [date(2026, m, 3) for m in (6, 7, 8, 9)]
-    rows = [("a1", d, a, "PSEG", "RENT_AND_UTILITIES", "RENT_AND_UTILITIES_GAS_AND_ELECTRICITY")
-            for d, a in zip(days, (61.0, 140.0, 182.0, 95.0), strict=True)]
-    assert _one(detect_recurring(_df(rows), TODAY), "PSEG")["kind"] == "bill"
+    days = [date(2026, m, 8) for m in (6, 7, 8, 9)]
+    rows = [("a1", d, a, "Power Co", "RENT_AND_UTILITIES", "RENT_AND_UTILITIES_GAS_AND_ELECTRICITY")
+            for d, a in zip(days, (50.0, 100.0, 150.0, 75.0), strict=True)]
+    assert _one(detect_recurring(_df(rows), TODAY), "Power Co")["kind"] == "bill"
+
+
+def test_card_switch_keeps_one_stream():
+    rows = [("old", date(2026, m, 14), 12.0, "Example App", "GENERAL_SERVICES", "X")
+            for m in (4, 5, 6)]
+    rows += [("new", date(2026, m, 14), 12.0, "Example App", "GENERAL_SERVICES", "X")
+             for m in (7, 8, 9)]
+    s = _one(detect_recurring(_df(rows), TODAY), "Example App")
+    assert s["account_id"] == "new" and s["is_active"] is True
+
+
+def test_two_subscriptions_same_merchant_same_day():
+    days = [date(2026, m, 20) for m in (6, 7, 8, 9)]
+    rows = _monthly("Example Store", days, 4.0) + _monthly("Example Store", days, 9.0)
+    out = detect_recurring(_df(rows), TODAY).filter(pl.col("merchant") == "Example Store")
+    assert sorted(out["last_amount"].to_list()) == [4.0, 9.0]
+
+
+def test_extra_charge_and_resubscribe_gap_still_monthly():
+    # Monthly on the 18th, an extra charge in April, August skipped, then resubscribed on a new day.
+    days = [date(2026, 3, 18), date(2026, 4, 18), date(2026, 4, 29), date(2026, 5, 18),
+            date(2026, 6, 18), date(2026, 7, 18), date(2026, 9, 6), date(2026, 10, 6)]
+    s = _one(detect_recurring(_df(_monthly("Example Plan", days, 15.0)), TODAY), "Example Plan")
+    assert s["frequency"] == "MONTHLY"
+    assert s["predicted_next_date"] == date(2026, 11, 6)
+    assert s["is_active"] is True
+
+
+def test_membership_found_among_rides():
+    days = [date(2026, m, 13) for m in (5, 6, 7, 8, 9)]
+    rides = [("a1", date(2026, m, d), a, "Example Rides", "TRANSPORTATION", "TRANSPORTATION_TAXIS")
+             for m, d, a in ((5, 4, 17.0), (6, 21, 9.0), (7, 2, 26.0), (9, 8, 13.0))]
+    rows = _monthly("Example Rides", days, 8.0, "TRANSPORTATION", "TRANSPORTATION_TAXIS") + rides
+    assert _one(detect_recurring(_df(rows), TODAY), "Example Rides")["last_amount"] == 8.0
+
+
+def test_same_fare_many_times_a_month_not_subscription():
+    rows = [("a1", date(2026, m, d), 2.0, "City Bus", "TRANSPORTATION",
+             "TRANSPORTATION_PUBLIC_TRANSIT") for m in (6, 7, 8, 9) for d in (3, 6, 15, 24)]
+    assert detect_recurring(_df(rows), TODAY).height == 0
+
+
+def test_same_fare_once_a_month_at_random_days_not_subscription():
+    # One fare bought in three consecutive months, never about a month apart.
+    days = [date(2026, 5, 27), date(2026, 6, 3), date(2026, 7, 29)]
+    assert detect_recurring(_df(_monthly("City Bus", days, 10.0)), TODAY).height == 0
